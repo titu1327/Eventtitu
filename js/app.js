@@ -72,15 +72,19 @@ if (!document.querySelector(`link[href="${animationsHref}"]`)) {
   document.head.appendChild(animationStyles);
 }
 
-function iconName(name){ return window.lucide ? window.lucide.createIcons({icons:{}}) : null; }
-function toast(message,type="success"){
-  const region=document.getElementById("toast-region");
-  if(!region)return;
-  const el=document.createElement("div");
-  el.className=`toast ${type}`;
-  el.innerHTML=`<i data-lucide="${type==="success"?"circle-check":"circle-alert"}"></i><span>${message}</span>`;
-  region.appendChild(el); if(window.lucide)lucide.createIcons();
-  setTimeout(()=>el.remove(),3200);
+function iconName(name) {
+  return window.lucide ? window.lucide.createIcons({ icons: {} }) : null;
+}
+
+function toast(message, type = "success") {
+  const region = document.getElementById("toast-region");
+  if (!region) return;
+  const el = document.createElement("div");
+  el.className = `toast ${type}`;
+  el.innerHTML = `<i data-lucide="${type === "success" ? "circle-check" : "circle-alert"}"></i><span>${message}</span>`;
+  region.appendChild(el);
+  if (window.lucide) lucide.createIcons();
+  setTimeout(() => el.remove(), 3200);
 }
 
 function renderFeaturedVenues(items) {
@@ -171,23 +175,68 @@ function renderFeaturedVenues(items) {
   if (window.lucide) lucide.createIcons();
 }
 
-document.addEventListener("DOMContentLoaded",()=>{
-  if(window.lucide)lucide.createIcons();
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.lucide) lucide.createIcons();
 
-  const locationGrid=document.getElementById("location-grid");
-  if(locationGrid)locationGrid.innerHTML=locations.map(([name,image,count])=>`<a class="location-card" data-reveal="zoom-in" style="background-image:url('https://${image}?auto=format&fit=crop&w=500&q=80')" href="venues.html?location=${encodeURIComponent(name)}"><div><strong>${name}</strong><span>${count}</span></div><i class="location-arrow" data-lucide="arrow-up-right"></i></a>`).join("");
-  const venueGrid=document.getElementById("featured-venues");
-  if(venueGrid){
-    renderFeaturedVenues(venues.slice(0,4));
+  const locationGrid = document.getElementById("location-grid");
+  if (locationGrid) {
+    locationGrid.innerHTML = locations
+      .map(
+        ([name, image, count]) => `
+      <a class="location-card" data-reveal="zoom-in" style="background-image:url('https://${image}?auto=format&fit=crop&w=500&q=80')" href="venues.html?location=${encodeURIComponent(name)}">
+        <div><strong>${name}</strong><span>${count}</span></div>
+        <i class="location-arrow" data-lucide="arrow-up-right"></i>
+      </a>`
+      )
+      .join("");
+  }
+
+  const venueGrid = document.getElementById("featured-venues");
+  if (venueGrid) {
+    renderFeaturedVenues(venues.slice(0, 4));
     window.EventoraData.renderFeaturedVenues = renderFeaturedVenues;
   }
-  const categoryGrid=document.getElementById("category-grid");
-  if(categoryGrid)categoryGrid.innerHTML=categories.map(([name,icon])=>`<a class="category-card" href="venues.html?category=${encodeURIComponent(name)}"><span class="category-icon"><i data-lucide="${icon}"></i></span><strong>${name}</strong></a>`).join("");
-  const eventGrid=document.getElementById("featured-events");
-  if(eventGrid)eventGrid.innerHTML=events.map(e=>`<article class="event-card"><div class="event-card-image" style="background-image:url('${e.image}')"></div><div class="event-card-body"><div class="event-date"><i data-lucide="calendar-days"></i>${e.date}</div><h3>${e.title}</h3><p><i data-lucide="map-pin"></i>${e.place}</p></div></article>`).join("");
-  const newsletter=document.getElementById("newsletter-form");
-  if(newsletter)newsletter.addEventListener("submit",e=>{e.preventDefault();toast("You're subscribed to Eventora updates.");newsletter.reset();});
-  if(window.lucide)lucide.createIcons();
+
+  const categoryGrid = document.getElementById("category-grid");
+  if (categoryGrid) {
+    categoryGrid.innerHTML = categories
+      .map(
+        ([name, icon]) => `
+      <a class="category-card" href="venues.html?category=${encodeURIComponent(name)}">
+        <span class="category-icon"><i data-lucide="${icon}"></i></span>
+        <strong>${name}</strong>
+      </a>`
+      )
+      .join("");
+  }
+
+  const eventGrid = document.getElementById("featured-events");
+  if (eventGrid) {
+    eventGrid.innerHTML = events
+      .map(
+        (e) => `
+      <article class="event-card">
+        <div class="event-card-image" style="background-image:url('${e.image}')"></div>
+        <div class="event-card-body">
+          <div class="event-date"><i data-lucide="calendar-days"></i>${e.date}</div>
+          <h3>${e.title}</h3>
+          <p><i data-lucide="map-pin"></i>${e.place}</p>
+        </div>
+      </article>`
+      )
+      .join("");
+  }
+
+  const newsletter = document.getElementById("newsletter-form");
+  if (newsletter) {
+    newsletter.addEventListener("submit", (e) => {
+      e.preventDefault();
+      toast("You're subscribed to Eventora updates.");
+      newsletter.reset();
+    });
+  }
+
+  if (window.lucide) lucide.createIcons();
 });
 
 import("./whatsapp.js").catch(error => {

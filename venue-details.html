@@ -1,1 +1,74 @@
-﻿<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Venue Details – Eventora</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet"><script src="js/theme.js"></script><link rel="stylesheet" href="css/global.css"><link rel="stylesheet" href="css/components.css"><link rel="stylesheet" href="css/responsive.css"><link rel="stylesheet" href="css/header-theme.css"><script src="js/page-transitions.js" defer></script></head><body><header class="topbar"><div class="container nav-wrap"><a class="brand" href="index.html"><span class="brand-mark"><img src="/assets/eventora-brand-icon.jpg" alt="" aria-hidden="true"></span><span>Eventora</span></a><nav class="desktop-nav"><a href="index.html">Home</a><a class="active" href="venues.html">Venues</a><a href="events.html">Events</a></nav></div></header><main class="content-section"><div class="container"><a class="text-link" href="venues.html"><i data-lucide="arrow-left"></i>Back to venues</a><div style="display:grid;grid-template-columns:2fr 1fr;gap:24px;margin-top:20px"><div><div id="venue-image" style="height:420px;border-radius:16px;background-size:cover;background-position:center"></div><h1 id="venue-name" style="font-family:Poppins;margin-bottom:8px"></h1><p id="venue-location" style="color:var(--muted);display:flex;gap:6px"><i data-lucide="map-pin"></i></p><p id="venue-description"></p></div><aside class="dashboard-panel" style="height:max-content;position:sticky;top:100px"><h3>Request booking</h3><form class="form-grid" id="booking-form"><label>Event date<input type="date" name="eventDate" required></label><div class="form-row"><label>Start time<input type="time" name="startTime" required></label><label>End time<input type="time" name="endTime" required></label></div><label>Guests<input type="number" name="guestCount" min="1" required></label><button class="button button-primary" type="submit">Request booking</button></form></aside></div></div></main><div class="toast-region" id="toast-region"></div><script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script><script src="js/app.js"></script><script type="module" src="js/firebase/booking.js"></script><script type="module" src="js/featured-venue-detail.js"></script><script>document.addEventListener("DOMContentLoaded",()=>{const name=new URLSearchParams(location.search).get("name")||EventoraData.venues[0].name;const v=EventoraData.venues.find(x=>x.name===name);if(!v)return;document.getElementById("venue-name").textContent=v.name;document.getElementById("venue-location").insertAdjacentText("beforeend",` ${v.area}, Dhaka`);document.getElementById("venue-image").style.backgroundImage=`url('${v.image}')`;document.getElementById("venue-description").textContent=`${v.name} is a premium ${v.category.toLowerCase()} with capacity for up to ${v.capacity} guests. Starting rates are ৳${v.price}.`;});</script></body></html>
+﻿
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Venue Details – Eventora</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="css/header-theme.css">
+    <script src="js/page-transitions.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container nav-wrap">
+        <a class="brand" href="index.html">
+          <span class="brand-mark"><img src="/assets/eventora-brand-icon.jpg" alt="" aria-hidden="true"></span>
+          <span>Eventora</span>
+        </a>
+        <nav class="desktop-nav">
+          <a href="index.html">Home</a>
+          <a class="active" href="venues.html">Venues</a>
+          <a href="events.html">Events</a>
+        </nav>
+      </div>
+    </header>
+    <main class="content-section">
+      <div class="container">
+        <a class="text-link" href="venues.html"><i data-lucide="arrow-left"></i>Back to venues</a>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:24px;margin-top:20px">
+          <div>
+            <div id="venue-image" style="height:420px;border-radius:16px;background-size:cover;background-position:center"></div>
+            <h1 id="venue-name" style="font-family:Poppins;margin-bottom:8px"></h1>
+            <p id="venue-location" style="color:var(--muted);display:flex;gap:6px"><i data-lucide="map-pin"></i></p>
+            <p id="venue-description"></p>
+          </div>
+          <aside class="dashboard-panel" style="height:max-content;position:sticky;top:100px">
+            <h3>Request booking</h3>
+            <form class="form-grid" id="booking-form">
+              <label>Event date<input type="date" name="eventDate" required></label>
+              <div class="form-row">
+                <label>Start time<input type="time" name="startTime" required></label>
+                <label>End time<input type="time" name="endTime" required></label>
+              </div>
+              <label>Guests<input type="number" name="guestCount" min="1" required></label>
+              <button class="button button-primary" type="submit">Request booking</button>
+            </form>
+          </aside>
+        </div>
+      </div>
+    </main>
+    <div class="toast-region" id="toast-region"></div>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script src="js/app.js"></script>
+    <script type="module" src="js/firebase/booking.js"></script>
+    <script type="module" src="js/featured-venue-detail.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const name = new URLSearchParams(location.search).get("name") || EventoraData.venues[0].name;
+        const v = EventoraData.venues.find((x) => x.name === name);
+        if (!v) return;
+        document.getElementById("venue-name").textContent = v.name;
+        document.getElementById("venue-location").insertAdjacentText("beforeend", ` ${v.area}, Dhaka`);
+        document.getElementById("venue-image").style.backgroundImage = `url('${v.image}')`;
+        document.getElementById("venue-description").textContent =
+          `${v.name} is a premium ${v.category.toLowerCase()} with capacity for up to ${v.capacity} guests. Starting rates are ৳${v.price}.`;
+      });
+    </script>
+  </body>
+</html>
