@@ -1,0 +1,439 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function roleIs(role) {
+      return signedIn() &&
+        exists(userPath(request.auth.uid)) &&
+        get(userPath(request.auth.uid)).data.role == role;
+    }
+
+    function isAdmin() {
+      return roleIs('admin');
+    }
+
+    function isOrganizer() {
+      return roleIs('organizer');
+    }
+
+    function isOwner() {
+      return roleIs('owner') || roleIs('venueOwner');
+    }
+
+    function validText(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+
+    function validOptionalText(data, field, maxLength) {
+      return !data.keys().hasAny([field]) ||
+        (data[field] is string && data[field].size() <= maxLength);
+    }
+
+    function validUserProfile(uid) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'uid', 'fullName', 'email', 'photoURL', 'role',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'fullName', 'name', 'email', 'photoURL', 'role', 'phone', 'country',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.uid == uid &&
+        validText(data.fullName, 120) &&
+        (!data.keys().hasAny(['name']) || data.name == data.fullName) &&
+        data.email is string &&
+        data.email == request.auth.token.email &&
+        data.photoURL is string &&
+        data.photoURL.size() <= 2048 &&
+        data.role in ['organizer', 'owner', 'venueOwner'] &&
+        validOptionalText(data, 'phone', 40) &&
+        validOptionalText(data, 'country', 100) &&
+        data.createdAt == request.time &&
+        data.updatedAt == request.time;
+    }
+
+    function validVenue(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'area', 'category', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'area', 'address', 'city', 'description',
+          'category', 'price', 'priceFrom', 'capacity', 'maxCapacity',
+          'facilities', 'latitude', 'longitude', 'image', 'images',
+          'isAvailable', 'availabilityStatus', 'rating', 'averageRating',
+          'reviewCount', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        validText(data.ownerId, 128) &&
+        validText(data.name, 160) &&
+        validText(data.area, 120) &&
+        validText(data.category, 80) &&
+        data.status in ['pending', 'approved', 'rejected', 'suspended'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        validOptionalText(data, 'address', 240) &&
+        validOptionalText(data, 'city', 100) &&
+        validOptionalText(data, 'description', 5000) &&
+        validOptionalText(data, 'image', 2048) &&
+        (!data.keys().hasAny(['images']) ||
+          (data.images is list && data.images.size() <= 30)) &&
+        (!data.keys().hasAny(['facilities']) ||
+          (data.facilities is list && data.facilities.size() <= 50)) &&
+        (!data.keys().hasAny(['price']) ||
+          (data.price is number || (data.price is string && data.price.size() <= 40))) &&
+        (!data.keys().hasAny(['priceFrom']) ||
+          (data.priceFrom is number || (data.priceFrom is string && data.priceFrom.size() <= 40))) &&
+        (!data.keys().hasAny(['capacity']) ||
+          (data.capacity is int && data.capacity > 0)) &&
+        (!data.keys().hasAny(['maxCapacity']) ||
+          (data.maxCapacity is int && data.maxCapacity > 0)) &&
+        (!data.keys().hasAny(['latitude']) || data.latitude is number) &&
+        (!data.keys().hasAny(['longitude']) || data.longitude is number) &&
+        (!data.keys().hasAny(['isAvailable']) || data.isAvailable is bool) &&
+        validOptionalText(data, 'availabilityStatus', 40) &&
+        (!data.keys().hasAny(['rating']) ||
+          (data.rating is number && data.rating >= 0 && data.rating <= 5)) &&
+        (!data.keys().hasAny(['averageRating']) ||
+          (data.averageRating is number && data.averageRating >= 0 && data.averageRating <= 5)) &&
+        (!data.keys().hasAny(['reviewCount']) ||
+          (data.reviewCount is int && data.reviewCount >= 0));
+    }
+
+    function validEvent(data) {
+      return data.keys().hasAll([
+          'organizerId', 'title', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'organizerId', 'title', 'description', 'eventDate', 'startTime',
+          'endTime', 'venueId', 'place', 'image', 'category', 'capacity',
+          'ticketPrice', 'registrationUrl', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        validText(data.organizerId, 128) &&
+        validText(data.title, 160) &&
+        data.status in ['draft', 'pending', 'published', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        validOptionalText(data, 'description', 5000) &&
+        validOptionalText(data, 'eventDate', 40) &&
+        validOptionalText(data, 'startTime', 20) &&
+        validOptionalText(data, 'endTime', 20) &&
+        validOptionalText(data, 'venueId', 128) &&
+        validOptionalText(data, 'place', 240) &&
+        validOptionalText(data, 'image', 2048) &&
+        validOptionalText(data, 'category', 80) &&
+        validOptionalText(data, 'registrationUrl', 2048) &&
+        (!data.keys().hasAny(['capacity']) ||
+          (data.capacity is int && data.capacity > 0)) &&
+        (!data.keys().hasAny(['ticketPrice']) ||
+          (data.ticketPrice is number && data.ticketPrice >= 0));
+    }
+
+    function venueIsApprovedAndOwned(venueId, ownerId, venueName) {
+      let venue = /databases/$(database)/documents/venues/$(venueId);
+      return exists(venue) &&
+        get(venue).data.status == 'approved' &&
+        get(venue).data.ownerId == ownerId &&
+        get(venue).data.name == venueName;
+    }
+
+    function validBooking(data) {
+      return data.keys().hasAll([
+          'organizerId', 'ownerId', 'venueId', 'venueName', 'eventId',
+          'eventDate', 'startTime', 'endTime', 'guestCount', 'totalPrice',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'organizerId', 'ownerId', 'venueId', 'venueName', 'eventId',
+          'eventDate', 'startTime', 'endTime', 'guestCount', 'totalPrice',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        validText(data.organizerId, 128) &&
+        validText(data.ownerId, 128) &&
+        validText(data.venueId, 128) &&
+        validText(data.venueName, 160) &&
+        data.eventId is string &&
+        data.eventId.size() <= 128 &&
+        data.eventDate is string &&
+        data.eventDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.startTime is string &&
+        data.startTime.matches('^[0-9]{2}:[0-9]{2}$') &&
+        data.endTime is string &&
+        data.endTime.matches('^[0-9]{2}:[0-9]{2}$') &&
+        data.startTime < data.endTime &&
+        data.guestCount is int &&
+        data.guestCount > 0 &&
+        data.totalPrice is number &&
+        data.totalPrice >= 0 &&
+        data.status in ['pending', 'accepted', 'rejected', 'completed', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function validReview(data) {
+      return data.keys().hasAll([
+          'organizerId', 'bookingId', 'venueId', 'rating', 'comment',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'organizerId', 'bookingId', 'venueId', 'rating', 'comment',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        validText(data.organizerId, 128) &&
+        validText(data.bookingId, 128) &&
+        validText(data.venueId, 128) &&
+        data.rating is int &&
+        data.rating >= 1 &&
+        data.rating <= 5 &&
+        data.comment is string &&
+        data.comment.size() <= 3000 &&
+        data.status in ['pending', 'published', 'rejected'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid && validUserProfile(uid);
+      allow update: if signedIn() &&
+        (request.auth.uid == uid || isAdmin()) &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fullName', 'name', 'photoURL', 'phone', 'country', 'updatedAt'
+        ]) &&
+        ((!request.resource.data.keys().hasAny(['fullName']) &&
+          validText(request.resource.data.name, 120)) ||
+         (request.resource.data.keys().hasAny(['fullName']) &&
+          validText(request.resource.data.fullName, 120))) &&
+        (!request.resource.data.keys().hasAny(['name']) ||
+          request.resource.data.name ==
+            (request.resource.data.keys().hasAny(['fullName'])
+              ? request.resource.data.fullName
+              : request.resource.data.name)) &&
+        request.resource.data.photoURL is string &&
+        request.resource.data.photoURL.size() <= 2048 &&
+        request.resource.data.phone is string &&
+        request.resource.data.phone.size() <= 40 &&
+        request.resource.data.country is string &&
+        request.resource.data.country.size() <= 100 &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin() && request.auth.uid != uid;
+    }
+
+    match /venues/{venueId} {
+      allow read: if resource.data.status == 'approved' ||
+        (signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()));
+      allow create: if validVenue(request.resource.data) &&
+        ((isOwner() &&
+          request.resource.data.ownerId == request.auth.uid &&
+          request.resource.data.status == 'pending') ||
+         (isAdmin() && request.resource.data.status in ['pending', 'approved']));
+      allow update: if validVenue(request.resource.data) &&
+        request.resource.data.ownerId == resource.data.ownerId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        ((isAdmin()) ||
+         (isOwner() &&
+          resource.data.ownerId == request.auth.uid &&
+          request.resource.data.status == resource.data.status &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'area', 'address', 'city', 'description', 'category',
+            'price', 'priceFrom', 'capacity', 'maxCapacity', 'facilities',
+            'latitude', 'longitude', 'image', 'images', 'isAvailable',
+            'availabilityStatus', 'updatedAt'
+          ])));
+      allow delete: if isAdmin() ||
+        (isOwner() && resource.data.ownerId == request.auth.uid &&
+          resource.data.status == 'pending');
+    }
+
+    match /events/{eventId} {
+      allow read: if resource.data.status == 'published' ||
+        (signedIn() && (resource.data.organizerId == request.auth.uid || isAdmin()));
+      allow create: if validEvent(request.resource.data) &&
+        ((isOrganizer() &&
+          request.resource.data.organizerId == request.auth.uid &&
+          request.resource.data.status in ['draft', 'pending']) ||
+         (isAdmin()));
+      allow update: if validEvent(request.resource.data) &&
+        request.resource.data.organizerId == resource.data.organizerId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        (isAdmin() ||
+         (isOrganizer() &&
+          resource.data.organizerId == request.auth.uid &&
+          request.resource.data.status == resource.data.status &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title', 'description', 'eventDate', 'startTime', 'endTime',
+            'venueId', 'place', 'image', 'category', 'capacity',
+            'ticketPrice', 'registrationUrl', 'updatedAt'
+          ])));
+      allow delete: if isAdmin() ||
+        (isOrganizer() && resource.data.organizerId == request.auth.uid &&
+          resource.data.status in ['draft', 'pending']);
+    }
+
+    match /bookings/{bookingId} {
+      allow get, list: if signedIn() &&
+        (resource.data.organizerId == request.auth.uid ||
+         resource.data.ownerId == request.auth.uid ||
+         isAdmin());
+      allow create: if isOrganizer() &&
+        request.resource.data.organizerId == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        validBooking(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        venueIsApprovedAndOwned(
+          request.resource.data.venueId,
+          request.resource.data.ownerId,
+          request.resource.data.venueName
+        );
+      allow update: if validBooking(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'updatedAt'
+        ]) &&
+        request.resource.data.updatedAt is timestamp &&
+        ((isAdmin()) ||
+         (signedIn() &&
+          resource.data.ownerId == request.auth.uid &&
+          ((resource.data.status == 'pending' &&
+            request.resource.data.status in ['accepted', 'rejected']) ||
+           (resource.data.status == 'accepted' &&
+            request.resource.data.status == 'completed'))) ||
+         (isOrganizer() &&
+          resource.data.organizerId == request.auth.uid &&
+          resource.data.status in ['pending', 'accepted'] &&
+          request.resource.data.status == 'cancelled'));
+      allow delete: if isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if resource.data.status == 'published' ||
+        (signedIn() && (resource.data.organizerId == request.auth.uid || isAdmin()));
+      allow create: if isOrganizer() &&
+        request.resource.data.organizerId == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        validReview(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        exists(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)) &&
+        get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.organizerId == request.auth.uid &&
+        get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.venueId == request.resource.data.venueId &&
+        get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.status == 'completed';
+      allow update: if validReview(request.resource.data) &&
+        request.resource.data.organizerId == resource.data.organizerId &&
+        request.resource.data.bookingId == resource.data.bookingId &&
+        request.resource.data.venueId == resource.data.venueId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        (isAdmin() ||
+         (isOrganizer() &&
+          resource.data.organizerId == request.auth.uid &&
+          resource.data.status == 'pending' &&
+          request.resource.data.status == 'pending' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'rating', 'comment', 'updatedAt'
+          ])));
+      allow delete: if isAdmin() ||
+        (isOrganizer() && resource.data.organizerId == request.auth.uid &&
+          resource.data.status == 'pending');
+    }
+
+    match /notifications/{notificationId} {
+      allow get, list: if signedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasAll([
+          'userId', 'title', 'message', 'read', 'createdAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'userId', 'title', 'message', 'read', 'createdAt'
+        ]) &&
+        request.resource.data.userId == request.auth.uid &&
+        validText(request.resource.data.title, 160) &&
+        validText(request.resource.data.message, 2000) &&
+        request.resource.data.read is bool &&
+        request.resource.data.read == false &&
+        request.resource.data.createdAt == request.time;
+      allow update: if signedIn() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) &&
+        request.resource.data.read is bool;
+      allow delete: if isAdmin() ||
+        (signedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    match /favorites/{favoriteId} {
+      allow get, list: if signedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasAll(['userId', 'venueId', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['userId', 'venueId', 'createdAt']) &&
+        request.resource.data.userId == request.auth.uid &&
+        validText(request.resource.data.venueId, 128) &&
+        request.resource.data.createdAt == request.time &&
+        exists(/databases/$(database)/documents/venues/$(request.resource.data.venueId)) &&
+        get(/databases/$(database)/documents/venues/$(request.resource.data.venueId)).data.status == 'approved';
+      allow update: if signedIn() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.venueId == resource.data.venueId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.keys().hasOnly(['userId', 'venueId', 'createdAt']);
+      allow delete: if isAdmin() ||
+        (signedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    match /budgets/{budgetId} {
+      allow get, list: if signedIn() &&
+        (resource.data.organizerId == request.auth.uid || isAdmin());
+      allow create: if isOrganizer() &&
+        request.resource.data.keys().hasAll([
+          'organizerId', 'title', 'amount', 'currency', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'organizerId', 'title', 'amount', 'currency', 'eventId', 'notes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.organizerId == request.auth.uid &&
+        validText(request.resource.data.title, 160) &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount >= 0 &&
+        request.resource.data.currency is string &&
+        request.resource.data.currency.matches('^[A-Z]{3}$') &&
+        validOptionalText(request.resource.data, 'eventId', 128) &&
+        validOptionalText(request.resource.data, 'notes', 3000) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if signedIn() &&
+        (resource.data.organizerId == request.auth.uid || isAdmin()) &&
+        request.resource.data.organizerId == resource.data.organizerId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.keys().hasOnly([
+          'organizerId', 'title', 'amount', 'currency', 'eventId', 'notes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'amount', 'currency', 'eventId', 'notes', 'updatedAt'
+        ]) &&
+        validText(request.resource.data.title, 160) &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount >= 0 &&
+        request.resource.data.currency is string &&
+        request.resource.data.currency.matches('^[A-Z]{3}$') &&
+        validOptionalText(request.resource.data, 'eventId', 128) &&
+        validOptionalText(request.resource.data, 'notes', 3000) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin() ||
+        (isOrganizer() && resource.data.organizerId == request.auth.uid);
+    }
+  }
+}

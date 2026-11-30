@@ -1,0 +1,56 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Discover and book exceptional event venues in Dhaka with Eventora.">
+  <title>Eventora – Plan Your Perfect Event in Dhaka</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <script src="js/theme.js"></script><link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/header-theme.css"><script src="js/page-transitions.js" defer></script></head>
+<body>
+  <header class="topbar">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html" aria-label="Eventora home"><span class="brand-mark"><img src="/assets/eventora-brand-icon.jpg" alt="" aria-hidden="true"></span><span>Eventora</span></a>
+      <nav class="desktop-nav" aria-label="Primary navigation"><a class="active" href="index.html">Home</a><a href="venues.html">Venues</a><a href="events.html">Events</a><a href="how-it-works.html">How it works</a><a href="about.html">About</a></nav>
+      <div class="nav-actions"><button class="icon-button theme-toggle" type="button" aria-label="Switch theme"><i data-lucide="moon"></i></button><button class="icon-button menu-toggle" type="button" aria-label="Open menu"><i data-lucide="menu"></i></button></div>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-pattern" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy"><span class="eyebrow"><i data-lucide="sparkles"></i> Dhaka's premier event marketplace</span><h1>Plan Your Perfect <span>Event in Dhaka.</span></h1><p>Discover amazing venues, compare spaces, and organize unforgettable events from anywhere in the world.</p></div>
+        <div class="hero-search" id="venue-search">
+          <div class="search-tabs" role="tablist"><button class="active" type="button" role="tab"><i data-lucide="building-2"></i> Find a venue</button><button type="button" role="tab"><i data-lucide="party-popper"></i> Discover events</button></div>
+          <form class="venue-search-form" action="venues.html">
+            <label class="field field-location"><span>Location</span><div class="input-icon"><i data-lucide="map-pin"></i><select name="location" aria-label="Location"><option value="">Anywhere in Dhaka</option><option>Gulshan</option><option>Banani</option><option>Dhanmondi</option><option>Uttara</option><option>Bashundhara</option><option>Mirpur</option><option>Motijheel</option></select></div></label>
+            <label class="field"><span>Event type</span><div class="input-icon"><i data-lucide="party-popper"></i><select name="category" aria-label="Event type"><option value="">All occasions</option><option>Wedding</option><option>Corporate Meeting</option><option>Birthday</option><option>Conference</option><option>Workshop</option></select></div></label>
+            <label class="field"><span>Event date</span><div class="input-icon"><i data-lucide="calendar-days"></i><input name="date" type="date" aria-label="Event date"></div></label>
+            <label class="field"><span>Guests</span><div class="input-icon"><i data-lucide="users"></i><input name="guests" type="number" min="1" placeholder="Any size" aria-label="Number of guests"></div></label>
+            <button class="button button-primary search-button" type="submit"><i data-lucide="search"></i><span>Search</span></button>
+          </form>
+        </div>
+      </div>
+    </section>
+    <section class="section locations-section"><div class="container"><div class="section-heading"><div><span class="section-kicker">Explore Dhaka</span><h2>Popular locations</h2></div><a class="text-link" href="venues.html">View all venues <i data-lucide="arrow-right"></i></a></div><div class="location-grid" id="location-grid"></div></div></section>
+    <section class="section featured-section"><div class="container"><div class="section-heading"><div><span class="section-kicker">Handpicked for you</span><h2>Featured venues</h2></div><div class="carousel-actions"><button class="icon-button" id="venue-prev" type="button" aria-label="Previous venues"><i data-lucide="chevron-left"></i></button><button class="icon-button" id="venue-next" type="button" aria-label="Next venues"><i data-lucide="chevron-right"></i></button></div></div><div class="venue-grid" id="featured-venues"></div></div></section>
+    <section class="section categories-section"><div class="container"><div class="section-heading centered"><div><span class="section-kicker">Find your perfect space</span><h2>Popular event categories</h2></div></div><div class="category-grid" id="category-grid"></div></div></section>
+    <section class="section process-section"><div class="container"><div class="section-heading centered"><div><span class="section-kicker">Simple & seamless</span><h2>How Eventora works</h2></div></div><div class="process-grid"><article><div class="process-icon purple"><i data-lucide="search"></i></div><span>01</span><h3>Discover venues</h3><p>Explore curated venues across Dhaka and filter by your needs.</p></article><article><div class="process-icon pink"><i data-lucide="git-compare-arrows"></i></div><span>02</span><h3>Compare & choose</h3><p>Review facilities, pricing, capacity and verified guest ratings.</p></article><article><div class="process-icon amber"><i data-lucide="calendar-check"></i></div><span>03</span><h3>Book with confidence</h3><p>Send a request and receive a clear status from the venue owner.</p></article><article><div class="process-icon green"><i data-lucide="party-popper"></i></div><span>04</span><h3>Celebrate</h3><p>Create memorable moments while we keep everything organized.</p></article></div></div></section>
+    <section class="section events-section"><div class="container"><div class="section-heading"><div><span class="section-kicker">What's happening</span><h2>Featured events</h2></div><a class="text-link" href="events.html">Explore all events <i data-lucide="arrow-right"></i></a></div><div class="event-grid" id="featured-events"></div></div></section>
+    <section class="section testimonial-section"><div class="container testimonial-card" data-count-section><div class="testimonial-content"><span class="quote-mark">“</span><p>Eventora made planning our wedding in Dhaka incredibly easy. We found the perfect venue, compared options, and booked everything without the usual stress.</p><div class="testimonial-author"><div class="avatar">NR</div><div><strong>Nafisa Rahman</strong><span>Wedding in Gulshan</span></div></div></div><div class="testimonial-stats"><div><strong data-count="4.9" data-decimals="1" data-suffix="">0.0</strong><span><i data-lucide="star"></i> Average rating</span></div><div><strong data-count="12000" data-format="kplus">0</strong><span>Happy customers</span></div></div></div></section>
+    <section class="section owner-cta"><div class="container cta-card"><div><span>Are you a venue owner?</span><h2>Grow your bookings with Eventora</h2><p>Join hundreds of venue owners reaching customers across Bangladesh and beyond.</p></div><a class="button button-white" href="register.html?role=owner">List your venue <i data-lucide="arrow-right"></i></a></div></section>
+    <section class="newsletter"><div class="container newsletter-inner"><div><h3>Get inspired for your next event</h3><p>Receive venue recommendations and planning tips.</p></div><form id="newsletter-form"><label class="sr-only" for="newsletter-email">Email address</label><input id="newsletter-email" type="email" required placeholder="Your email address"><button class="button button-primary" type="submit">Subscribe</button></form></div></section>
+  </main>
+  <footer class="footer"><div class="container footer-grid"><div class="footer-brand"><a class="brand" href="index.html"><span class="brand-mark"><img src="/assets/eventora-brand-icon.jpg" alt="" aria-hidden="true"></span><span>Eventora</span></a><p>Your trusted partner for extraordinary events in Dhaka and beyond.</p><div class="socials"><a href="#" aria-label="Facebook"><i data-lucide="facebook"></i></a><a href="#" aria-label="Instagram"><i data-lucide="instagram"></i></a><a href="#" aria-label="LinkedIn"><i data-lucide="linkedin"></i></a></div></div><div><h4>Explore</h4><a href="venues.html">Find a venue</a><a href="events.html">Discover events</a><a href="how-it-works.html">How it works</a></div><div><h4>Company</h4><a href="about.html">About us</a><a href="contact.html">Contact</a><a href="faq.html">FAQs</a></div><div><h4>Support</h4><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a><a href="contact.html">Help center</a></div></div><div class="container footer-bottom"><span>© 2026 Eventora. All rights reserved.</span><span>Made with care in Bangladesh</span></div></footer>
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="js/app.js"></script>
+  <script type="module" src="js/home-featured.js"></script>
+  <script type="module" src="js/firebase/favorites.js"></script>
+</body>
+</html>
